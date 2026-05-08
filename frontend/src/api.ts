@@ -21,6 +21,8 @@ export type ActivityPoint = {
 };
 
 export type ProgressReport = {
+  report_id: number | null;
+  generated_at: string;
   username: string;
   display_name: string | null;
   avatar_url: string;
@@ -41,6 +43,18 @@ export type ProgressReport = {
   ai_summary: string;
 };
 
+export type SavedReportSummary = {
+  id: number;
+  username: string;
+  display_name: string | null;
+  avatar_url: string;
+  generated_at: string;
+  total_stars: number;
+  active_repos: number;
+  top_language: string | null;
+  ai_summary: string;
+};
+
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 export async function analyzeGitHubUser(username: string): Promise<ProgressReport> {
@@ -55,6 +69,26 @@ export async function analyzeGitHubUser(username: string): Promise<ProgressRepor
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
     throw new Error(payload?.detail ?? "Could not analyze this GitHub profile.");
+  }
+
+  return response.json();
+}
+
+export async function getSavedReports(): Promise<SavedReportSummary[]> {
+  const response = await fetch(`${API_URL}/api/reports`);
+
+  if (!response.ok) {
+    throw new Error("Could not load saved reports.");
+  }
+
+  return response.json();
+}
+
+export async function getSavedReport(reportId: number): Promise<ProgressReport> {
+  const response = await fetch(`${API_URL}/api/reports/${reportId}`);
+
+  if (!response.ok) {
+    throw new Error("Could not load this report.");
   }
 
   return response.json();
