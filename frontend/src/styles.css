@@ -79,7 +79,8 @@ input {
 .chart-panel,
 .metric-card,
 .placeholder-card,
-.repo-card {
+.repo-card,
+.history-card {
   background: white;
   border: 1px solid #e3e7ee;
   border-radius: 8px;
@@ -151,7 +152,8 @@ input {
 .empty-grid,
 .metric-grid,
 .chart-grid,
-.repo-grid {
+.repo-grid,
+.history-strip {
   display: grid;
   gap: 16px;
 }
@@ -217,6 +219,12 @@ input {
 .profile-band a {
   color: #9dd8ff;
   text-decoration: none;
+}
+
+.generated-at {
+  margin: 8px 0 0;
+  color: #c7d2e5;
+  font-size: 0.9rem;
 }
 
 .eyebrow {
@@ -305,6 +313,10 @@ input {
   margin-top: 6px;
 }
 
+.history-panel {
+  margin-bottom: 18px;
+}
+
 .section-heading {
   display: flex;
   justify-content: space-between;
@@ -316,6 +328,69 @@ input {
   color: #657084;
   font-size: 0.92rem;
   font-weight: 700;
+}
+
+.history-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.history-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 78px;
+  padding: 12px;
+  color: #172033;
+  cursor: pointer;
+  text-align: left;
+}
+
+.history-card.active {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.history-card:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.history-card img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+.history-card span {
+  min-width: 0;
+}
+
+.history-card strong,
+.history-card small,
+.history-card em {
+  display: block;
+}
+
+.history-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-card small {
+  margin-top: 3px;
+  color: #657084;
+}
+
+.history-card em {
+  padding: 5px 8px;
+  color: #0f766e;
+  background: #e6fffb;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-style: normal;
+  font-weight: 800;
 }
 
 .repo-grid {
@@ -363,7 +438,8 @@ input {
 
   .empty-grid,
   .metric-grid,
-  .repo-grid {
+  .repo-grid,
+  .history-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -394,7 +470,8 @@ input {
 
   .empty-grid,
   .metric-grid,
-  .repo-grid {
+  .repo-grid,
+  .history-strip {
     grid-template-columns: 1fr;
   }
 
