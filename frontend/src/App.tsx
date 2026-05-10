@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Activity, Brain, GitFork, GitGraph, Loader2, Star, Target, Zap } from "lucide-react";
 import {
@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { analyzeGitHubUser, ProgressReport } from "./api";
+import { analyzeGitHubUser, getSavedReport, getSavedReports, ProgressReport, SavedReportSummary } from "./api";
 
 const sampleCards = [
   "What you built this week",
@@ -22,8 +22,23 @@ const sampleCards = [
 export function App() {
   const [username, setUsername] = useState("torvalds");
   const [report, setReport] = useState<ProgressReport | null>(null);
+  const [savedReports, setSavedReports] = useState<SavedReportSummary[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  useEffect(() => {
+    void refreshSavedReports();
+  }, []);
+
+  async function refreshSavedReports() {
+    try {
+      const data = await getSavedReports();
+      setSavedReports(data);
+    } catch {
+      setSavedReports([]);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,11 +48,27 @@ export function App() {
     try {
       const data = await analyzeGitHubUser(username.trim());
       setReport(data);
+      await refreshSavedReports();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong.");
       setReport(null);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleLoadSavedReport(reportId: number) {
+    setHistoryLoading(true);
+    setError("");
+
+    try {
+      const data = await getSavedReport(reportId);
+      setReport(data);
+      setUsername(data.username);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not load that report.");
+    } finally {
+      setHistoryLoading(false);
     }
   }
 
@@ -75,8 +106,57 @@ export function App() {
         </form>
       </section>
 
+      <HistoryPanel
+        reports={savedReports}
+        activeReportId={report?.report_id ?? null}
+        loading={historyLoading}
+        onSelect={handleLoadSavedReport}
+      />
+
       {report ? <Dashboard report={report} /> : <EmptyState />}
     </main>
+  );
+}
+
+function HistoryPanel({
+  reports,
+  activeReportId,
+  loading,
+  onSelect,
+}: {
+  reports: SavedReportSummary[];
+  activeReportId: number | null;
+  loading: boolean;
+  onSelect: (reportId: number) => void;
+}) {
+  if (reports.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="history-panel">
+      <div className="section-heading">
+        <h3>Saved reports</h3>
+        <span>{reports.length} snapshots</span>
+      </div>
+      <div className="history-strip">
+        {reports.map((saved) => (
+          <button
+            className={saved.id === activeReportId ? "history-card active" : "history-card"}
+            disabled={loading}
+            key={saved.id}
+            onClick={() => onSelect(saved.id)}
+          >
+            <img src={saved.avatar_url} alt="" />
+            <span>
+              <strong>{saved.display_name ?? saved.username}</strong>
+              <small>{formatDate(saved.generated_at)}</small>
+            </span>
+            <em>{saved.top_language ?? "Mixed"}</em>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -111,6 +191,7 @@ function Dashboard({ report }: { report: ProgressReport }) {
           <a href={report.profile_url} target="_blank" rel="noreferrer">
             @{report.username}
           </a>
+          <p className="generated-at">Saved {formatDate(report.generated_at)}</p>
         </div>
       </header>
 
@@ -189,6 +270,15 @@ function Dashboard({ report }: { report: ProgressReport }) {
       </section>
     </section>
   );
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
 }
 
 function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
