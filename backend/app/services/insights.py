@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -46,6 +48,7 @@ def build_progress_report(raw: dict[str, Any], ai_summary: str | None = None) ->
     fallback_summary = build_fallback_summary(user["login"], recent_names, practiced, next_topics)
 
     return ProgressReport(
+        generated_at=datetime.now(timezone.utc).isoformat(),
         username=user["login"],
         display_name=user.get("name"),
         avatar_url=user.get("avatar_url", ""),
