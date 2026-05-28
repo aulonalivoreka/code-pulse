@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -9,12 +13,12 @@ class LanguageStat(BaseModel):
 
 class RepoSummary(BaseModel):
     name: str
-    description: str | None = None
-    language: str | None = None
+    description: Optional[str] = None
+    language: Optional[str] = None
     stars: int
     forks: int
     open_issues: int
-    pushed_at: str | None = None
+    pushed_at: Optional[str] = None
     url: str
 
 
@@ -24,8 +28,10 @@ class ActivityPoint(BaseModel):
 
 
 class ProgressReport(BaseModel):
+    report_id: Optional[int] = None
+    generated_at: str
     username: str
-    display_name: str | None = None
+    display_name: Optional[str] = None
     avatar_url: str
     profile_url: str
     public_repos: int
@@ -46,3 +52,15 @@ class ProgressReport(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     username: str = Field(min_length=1, max_length=39)
+
+
+class SavedReportSummary(BaseModel):
+    id: int
+    username: str
+    display_name: Optional[str] = None
+    avatar_url: str
+    generated_at: str
+    total_stars: int
+    active_repos: int
+    top_language: Optional[str] = None
+    ai_summary: str
