@@ -1,13 +1,15 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.models import AnalyzeRequest, ProgressReport
+from app.database import get_report, init_db, list_reports, save_report
+from app.models import AnalyzeRequest, ProgressReport, SavedReportSummary
 from app.services.ai import generate_ai_summary
 from app.services.github import GitHubClient
 from app.services.insights import build_progress_report
 
 
 app = FastAPI(title="CodePulse API", version="0.1.0")
+init_db()
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,4 +39,18 @@ async def analyze(request: AnalyzeRequest) -> ProgressReport:
             "next_topics": draft.next_topics,
         },
     )
-    return build_progress_report(raw, ai_summary=ai_summary)
+    report = build_progress_report(raw, ai_summary=ai_summary)
+    return save_report(report)
+
+
+@app.get("/api/reports", response_model=list[SavedReportSummary])
+def saved_reports() -> list[SavedReportSummary]:
+    return list_reports()
+
+
+@app.get("/api/reports/{report_id}", response_model=ProgressReport)
+def saved_report(report_id: int) -> ProgressReport:
+    report = get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Saved report not found")
+    return report
