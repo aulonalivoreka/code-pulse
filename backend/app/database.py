@@ -86,6 +86,7 @@ def list_reports(limit: int = 12) -> list[SavedReportSummary]:
                 generated_at=report.generated_at,
                 total_stars=report.total_stars,
                 active_repos=report.active_repos,
+                total_commits=report.total_commits,
                 top_language=top_language,
                 ai_summary=report.ai_summary,
             )
