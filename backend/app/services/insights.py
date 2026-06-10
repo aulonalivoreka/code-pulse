@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from app.models import ActivityPoint, LanguageStat, ProgressReport, RepoSummary
+from app.models import ActivityPoint, CommitSummary, LanguageStat, ProgressReport, RepoSummary
 from app.services.github import is_recent, parse_github_datetime
 
 
@@ -12,6 +12,7 @@ def build_progress_report(raw: dict[str, Any], ai_summary: str | None = None) ->
     user = raw["user"]
     repos = [repo for repo in raw["repos"] if not repo.get("fork")]
     language_maps = raw["language_maps"]
+    recent_commits = build_commit_summaries(raw.get("commit_details", []))
 
     language_counts = Counter(repo.get("language") for repo in repos if repo.get("language"))
     language_bytes: defaultdict[str, int] = defaultdict(int)
@@ -38,12 +39,12 @@ def build_progress_report(raw: dict[str, Any], ai_summary: str | None = None) ->
         for repo in repos[:8]
     ]
 
-    activity = build_activity_points(repos)
+    activity = build_activity_points(repos, recent_commits)
     recent_names = [repo["name"] for repo in repos if is_recent(repo.get("pushed_at"))]
     practiced = [language.name for language in languages[:5]]
 
-    improvement_signals = build_improvement_signals(repos, languages)
-    next_topics = build_next_topics(languages, repos)
+    improvement_signals = build_improvement_signals(repos, languages, recent_commits)
+    next_topics = build_next_topics(languages, repos, recent_commits)
 
     fallback_summary = build_fallback_summary(user["login"], recent_names, practiced, next_topics)
 
@@ -59,8 +60,13 @@ def build_progress_report(raw: dict[str, Any], ai_summary: str | None = None) ->
         total_stars=sum(repo.get("stargazers_count", 0) for repo in repos),
         total_forks=sum(repo.get("forks_count", 0) for repo in repos),
         active_repos=sum(1 for repo in repos if is_recent(repo.get("pushed_at"), days=30)),
+        total_commits=len(recent_commits),
+        total_additions=sum(commit.additions for commit in recent_commits),
+        total_deletions=sum(commit.deletions for commit in recent_commits),
+        total_files_changed=sum(commit.files_changed for commit in recent_commits),
         primary_languages=languages,
         recent_repos=recent_repos,
+        recent_commits=recent_commits[:10],
         activity=activity,
         built_this_week=recent_names[:5] or ["No public repositories were updated in the last 7 days."],
         practiced_technologies=practiced or ["No dominant language detected yet."],
@@ -70,26 +76,63 @@ def build_progress_report(raw: dict[str, Any], ai_summary: str | None = None) ->
     )
 
 
-def build_activity_points(repos: list[dict[str, Any]]) -> list[ActivityPoint]:
+def build_commit_summaries(commit_details: list[dict[str, Any]]) -> list[CommitSummary]:
+    commits: list[CommitSummary] = []
+    for detail in commit_details:
+        commit = detail.get("commit", {})
+        stats = detail.get("stats", {})
+        files = detail.get("files", [])
+        message = commit.get("message", "").splitlines()[0]
+        commits.append(
+            CommitSummary(
+                repo=detail.get("repo_name", "unknown"),
+                sha=detail.get("sha", "")[:7],
+                message=message or "No commit message",
+                author=commit.get("author", {}).get("name"),
+                date=commit.get("author", {}).get("date"),
+                additions=stats.get("additions", 0),
+                deletions=stats.get("deletions", 0),
+                files_changed=len(files),
+                url=detail.get("html_url", ""),
+            )
+        )
+
+    return sorted(commits, key=lambda commit: commit.date or "", reverse=True)
+
+
+def build_activity_points(repos: list[dict[str, Any]], commits: list[CommitSummary]) -> list[ActivityPoint]:
     now = datetime.now(timezone.utc)
     points: list[ActivityPoint] = []
 
     for offset in range(6, -1, -1):
         day = now - timedelta(days=offset)
-        count = 0
-        for repo in repos:
-            pushed_at = parse_github_datetime(repo.get("pushed_at"))
-            if pushed_at and pushed_at.date() == day.date():
-                count += 1
+        count = sum(
+            1
+            for commit in commits
+            if parse_github_datetime(commit.date) and parse_github_datetime(commit.date).date() == day.date()
+        )
+        if not commits:
+            count = sum(
+                1
+                for repo in repos
+                if parse_github_datetime(repo.get("pushed_at"))
+                and parse_github_datetime(repo.get("pushed_at")).date() == day.date()
+            )
         points.append(ActivityPoint(label=day.strftime("%a"), count=count))
 
     return points
 
 
-def build_improvement_signals(repos: list[dict[str, Any]], languages: list[LanguageStat]) -> list[str]:
+def build_improvement_signals(
+    repos: list[dict[str, Any]], languages: list[LanguageStat], commits: list[CommitSummary]
+) -> list[str]:
     signals: list[str] = []
     active_count = sum(1 for repo in repos if is_recent(repo.get("pushed_at"), days=30))
 
+    if commits:
+        signals.append(
+            f"{len(commits)} commits changed {sum(commit.files_changed for commit in commits)} files this week."
+        )
     if active_count:
         signals.append(f"{active_count} repositories have activity in the last 30 days.")
     if len(languages) >= 3:
@@ -102,10 +145,14 @@ def build_improvement_signals(repos: list[dict[str, Any]], languages: list[Langu
     return signals
 
 
-def build_next_topics(languages: list[LanguageStat], repos: list[dict[str, Any]]) -> list[str]:
+def build_next_topics(
+    languages: list[LanguageStat], repos: list[dict[str, Any]], commits: list[CommitSummary]
+) -> list[str]:
     topics = ["Write README updates for your most active repositories"]
     names = {language.name.lower() for language in languages}
 
+    if commits and sum(commit.files_changed for commit in commits) > len(commits) * 6:
+        topics.append("Break large changes into smaller commits with focused messages")
     if "python" in names:
         topics.append("Add tests and type hints to Python projects")
     if "typescript" in names or "javascript" in names:
