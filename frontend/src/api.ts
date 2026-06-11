@@ -20,6 +20,18 @@ export type ActivityPoint = {
   count: number;
 };
 
+export type CommitSummary = {
+  repo: string;
+  sha: string;
+  message: string;
+  author: string | null;
+  date: string | null;
+  additions: number;
+  deletions: number;
+  files_changed: number;
+  url: string;
+};
+
 export type ProgressReport = {
   report_id: number | null;
   generated_at: string;
@@ -33,8 +45,13 @@ export type ProgressReport = {
   total_stars: number;
   total_forks: number;
   active_repos: number;
+  total_commits: number;
+  total_additions: number;
+  total_deletions: number;
+  total_files_changed: number;
   primary_languages: LanguageStat[];
   recent_repos: RepoSummary[];
+  recent_commits: CommitSummary[];
   activity: ActivityPoint[];
   built_this_week: string[];
   practiced_technologies: string[];
@@ -51,6 +68,7 @@ export type SavedReportSummary = {
   generated_at: string;
   total_stars: number;
   active_repos: number;
+  total_commits: number;
   top_language: string | null;
   ai_summary: string;
 };
