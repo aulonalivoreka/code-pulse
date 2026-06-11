@@ -8,6 +8,7 @@ This first MVP imports public GitHub activity by username and renders a progress
 
 - Import public GitHub profile and repositories by username
 - Analyze languages, stars, forks, recent repository activity, and project streaks
+- Analyze recent commits, additions, deletions, and changed files
 - Generate a weekly developer progress report
 - Save generated reports to a local SQLite database
 - Reopen past report snapshots from the dashboard
@@ -82,12 +83,14 @@ OPENAI_MODEL=gpt-4.1-mini
 - `GET /api/reports` lists saved report snapshots.
 - `GET /api/reports/{report_id}` loads one saved report.
 
+The analyzer samples recent commits from the most recently pushed public repositories and caps detailed commit lookups to keep GitHub API usage reasonable.
+
 ## Next Milestones
 
 1. Add GitHub OAuth login and user sessions.
 2. Upgrade local SQLite snapshots to PostgreSQL for deployment.
 3. Add scheduled weekly imports with APScheduler or Celery.
-4. Analyze commits and pull requests in more detail.
+4. Add pull request, issue, and review analytics.
 5. Add code-quality signals from lint and test results.
 6. Generate shareable public developer profile pages.
 7. Export resume/project reports from GitHub history.
