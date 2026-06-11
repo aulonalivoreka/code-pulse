@@ -27,6 +27,18 @@ class ActivityPoint(BaseModel):
     count: int
 
 
+class CommitSummary(BaseModel):
+    repo: str
+    sha: str
+    message: str
+    author: Optional[str] = None
+    date: Optional[str] = None
+    additions: int = 0
+    deletions: int = 0
+    files_changed: int = 0
+    url: str
+
+
 class ProgressReport(BaseModel):
     report_id: Optional[int] = None
     generated_at: str
@@ -40,8 +52,13 @@ class ProgressReport(BaseModel):
     total_stars: int
     total_forks: int
     active_repos: int
+    total_commits: int = 0
+    total_additions: int = 0
+    total_deletions: int = 0
+    total_files_changed: int = 0
     primary_languages: list[LanguageStat]
     recent_repos: list[RepoSummary]
+    recent_commits: list[CommitSummary] = Field(default_factory=list)
     activity: list[ActivityPoint]
     built_this_week: list[str]
     practiced_technologies: list[str]
@@ -62,5 +79,6 @@ class SavedReportSummary(BaseModel):
     generated_at: str
     total_stars: int
     active_repos: int
+    total_commits: int = 0
     top_language: Optional[str] = None
     ai_summary: str
