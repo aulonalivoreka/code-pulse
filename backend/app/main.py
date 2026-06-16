@@ -37,6 +37,10 @@ async def analyze(request: AnalyzeRequest) -> ProgressReport:
             "practiced_technologies": draft.practiced_technologies,
             "improvement_signals": draft.improvement_signals,
             "next_topics": draft.next_topics,
+            "commits": draft.total_commits,
+            "additions": draft.total_additions,
+            "deletions": draft.total_deletions,
+            "files_changed": draft.total_files_changed,
         },
     )
     report = build_progress_report(raw, ai_summary=ai_summary)
