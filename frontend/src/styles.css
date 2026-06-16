@@ -80,6 +80,8 @@ input {
 .metric-card,
 .placeholder-card,
 .repo-card,
+.commit-card,
+.empty-commits,
 .history-card {
   background: white;
   border: 1px solid #e3e7ee;
@@ -153,6 +155,7 @@ input {
 .metric-grid,
 .chart-grid,
 .repo-grid,
+.commit-grid,
 .history-strip {
   display: grid;
   gap: 16px;
@@ -259,6 +262,10 @@ input {
   font-size: 2rem;
 }
 
+.code-metrics .metric-card {
+  min-height: 104px;
+}
+
 .insight-layout {
   display: grid;
   grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr));
@@ -309,7 +316,8 @@ input {
   grid-template-columns: 1fr 1fr;
 }
 
-.repo-list {
+.repo-list,
+.commit-list {
   margin-top: 6px;
 }
 
@@ -397,6 +405,78 @@ input {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.commit-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.commit-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 96px;
+  padding: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.commit-card div {
+  min-width: 0;
+}
+
+.commit-card strong {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-card div span {
+  color: #657084;
+  font-size: 0.88rem;
+}
+
+.commit-card p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  align-content: flex-start;
+  min-width: 150px;
+  margin: 0;
+  color: #4d596c;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.commit-card p span {
+  padding: 5px 8px;
+  background: #f2f5f9;
+  border-radius: 999px;
+}
+
+.commit-card p span:first-child {
+  color: #047857;
+  background: #ecfdf3;
+}
+
+.commit-card p span:nth-child(2) {
+  color: #b42318;
+  background: #fff1f0;
+}
+
+.empty-commits {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 18px;
+  color: #657084;
+}
+
+.empty-commits p {
+  margin: 0;
+}
+
 .repo-card {
   display: grid;
   gap: 12px;
@@ -439,6 +519,7 @@ input {
   .empty-grid,
   .metric-grid,
   .repo-grid,
+  .commit-grid,
   .history-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -471,8 +552,18 @@ input {
   .empty-grid,
   .metric-grid,
   .repo-grid,
+  .commit-grid,
   .history-strip {
     grid-template-columns: 1fr;
+  }
+
+  .commit-card {
+    display: grid;
+  }
+
+  .commit-card p {
+    justify-content: flex-start;
+    min-width: 0;
   }
 
   .profile-band {
