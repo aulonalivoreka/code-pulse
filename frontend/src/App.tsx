@@ -1,6 +1,19 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Activity, Brain, GitFork, GitGraph, Loader2, Star, Target, Zap } from "lucide-react";
+import {
+  Activity,
+  Brain,
+  FileCode2,
+  GitCommitHorizontal,
+  GitFork,
+  GitGraph,
+  Loader2,
+  Minus,
+  Plus,
+  Star,
+  Target,
+  Zap,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -152,7 +165,7 @@ function HistoryPanel({
               <strong>{saved.display_name ?? saved.username}</strong>
               <small>{formatDate(saved.generated_at)}</small>
             </span>
-            <em>{saved.top_language ?? "Mixed"}</em>
+            <em>{saved.total_commits} commits</em>
           </button>
         ))}
       </div>
@@ -198,8 +211,15 @@ function Dashboard({ report }: { report: ProgressReport }) {
       <div className="metric-grid">
         <Metric icon={<GitGraph size={19} />} label="Public repos" value={report.public_repos} />
         <Metric icon={<Star size={19} />} label="Stars earned" value={report.total_stars} />
-        <Metric icon={<GitFork size={19} />} label="Forks" value={report.total_forks} />
+        <Metric icon={<GitCommitHorizontal size={19} />} label="Week commits" value={report.total_commits} />
         <Metric icon={<Activity size={19} />} label="Active repos" value={report.active_repos} />
+      </div>
+
+      <div className="metric-grid code-metrics">
+        <Metric icon={<Plus size={19} />} label="Additions" value={report.total_additions} />
+        <Metric icon={<Minus size={19} />} label="Deletions" value={report.total_deletions} />
+        <Metric icon={<FileCode2 size={19} />} label="Files changed" value={report.total_files_changed} />
+        <Metric icon={<GitFork size={19} />} label="Forks" value={report.total_forks} />
       </div>
 
       <div className="insight-layout">
@@ -225,7 +245,7 @@ function Dashboard({ report }: { report: ProgressReport }) {
       </div>
 
       <div className="chart-grid">
-        <ChartPanel title="7-day project activity">
+        <ChartPanel title="7-day commit activity">
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={report.activity}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -249,6 +269,35 @@ function Dashboard({ report }: { report: ProgressReport }) {
           </ResponsiveContainer>
         </ChartPanel>
       </div>
+
+      <section className="commit-list">
+        <div className="section-heading">
+          <h3>Recent commits</h3>
+          <span>{report.recent_commits.length} imported</span>
+        </div>
+        {report.recent_commits.length > 0 ? (
+          <div className="commit-grid">
+            {report.recent_commits.map((commit) => (
+              <a className="commit-card" href={commit.url} target="_blank" rel="noreferrer" key={`${commit.repo}-${commit.sha}`}>
+                <div>
+                  <strong>{commit.message}</strong>
+                  <span>{commit.repo} · {commit.sha}</span>
+                </div>
+                <p>
+                  <span>+{commit.additions}</span>
+                  <span>-{commit.deletions}</span>
+                  <span>{commit.files_changed} files</span>
+                </p>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <article className="empty-commits">
+            <GitCommitHorizontal size={20} />
+            <p>No public commits were found in the last 7 days for the imported repositories.</p>
+          </article>
+        )}
+      </section>
 
       <section className="repo-list">
         <div className="section-heading">
