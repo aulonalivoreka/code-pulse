@@ -39,6 +39,27 @@ class CommitSummary(BaseModel):
     url: str
 
 
+class PulseBreakdownItem(BaseModel):
+    label: str
+    score: int
+    detail: str
+
+
+class ComparisonMetric(BaseModel):
+    label: str
+    current: int
+    previous: int
+    delta: int
+
+
+class WeeklyComparison(BaseModel):
+    previous_report_id: int
+    previous_generated_at: str
+    pulse_delta: int
+    metrics: list[ComparisonMetric]
+    summary: str
+
+
 class ProgressReport(BaseModel):
     report_id: Optional[int] = None
     generated_at: str
@@ -56,6 +77,10 @@ class ProgressReport(BaseModel):
     total_additions: int = 0
     total_deletions: int = 0
     total_files_changed: int = 0
+    pulse_score: int = 0
+    pulse_level: str = "Warming up"
+    pulse_breakdown: list[PulseBreakdownItem] = Field(default_factory=list)
+    weekly_comparison: Optional[WeeklyComparison] = None
     primary_languages: list[LanguageStat]
     recent_repos: list[RepoSummary]
     recent_commits: list[CommitSummary] = Field(default_factory=list)
@@ -80,5 +105,6 @@ class SavedReportSummary(BaseModel):
     total_stars: int
     active_repos: int
     total_commits: int = 0
+    pulse_score: int = 0
     top_language: Optional[str] = None
     ai_summary: str
